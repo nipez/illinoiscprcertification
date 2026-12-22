@@ -29,7 +29,7 @@ ORG_JSONLD = """{
       "url": "https://illinoiscprcertification.com/",
       "telephone": "+1-847-321-7610",
       "email": "contact@illinoiscprcertification.com",
-      "logo": "https://illinoiscprcertification.com/images/logo.png",
+      "logo": "https://illinoiscprcertification.com/favicon-192x192.png",
       "image": "https://illinoiscprcertification.com/images/og-default.jpg",
       "address": {
         "@type": "PostalAddress",
@@ -202,7 +202,10 @@ def head(
     <meta name="twitter:title" content="{title}" />
     <meta name="twitter:description" content="{description}" />
     <meta name="twitter:image" content="{OG}" />
-    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
