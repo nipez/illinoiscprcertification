@@ -3,7 +3,11 @@
 from pathlib import Path
 
 ROOT = Path("/workspace/public")
-TODAY = "2026-10-02"
+TODAY = "2026-12-28"
+BLOG_LASTMOD = {
+    "/blog/": "2026-10-29",
+    "/blog/bls-certification-chicago/": "2026-10-29",
+}
 SITE = "https://illinoiscprcertification.com"
 OG = f"{SITE}/images/og-default.jpg"
 AHA_DISCLAIMER = (
@@ -61,8 +65,8 @@ ORG_JSONLD = """{
 
 
 def nav(current: str) -> str:
+    # Logo links home; keep primary nav focused on courses and conversion paths.
     items = [
-        ("/", "Home", "home"),
         ("/bls-certification/", "BLS Course", "bls"),
         ("/onsite-group-training/", "Onsite Training", "onsite"),
         ("/service-areas/", "Service Areas", "areas"),
@@ -93,9 +97,8 @@ def header(current: str) -> str:
             alt="Illinois CPR Certification"
           />
         </a>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-          Menu
-        </button>
+        <input class="nav-toggle-input" type="checkbox" id="nav-toggle" />
+        <label class="nav-toggle" for="nav-toggle" aria-controls="site-nav" aria-expanded="false">Menu</label>
         <nav class="site-nav" id="site-nav" aria-label="Primary">
 {nav(current)}
         </nav>
@@ -365,7 +368,7 @@ home = f"""{head(
           </p>
           <div class="btn-row">
             <a class="btn" href="#quote">Get your quote today</a>
-            <a class="btn btn-secondary" href="/bls-certification/">AHA BLS course details</a>
+            <a class="btn btn-secondary" href="/bls-certification/">AHA BLS healthcare provider certification</a>
           </div>
           <p class="call-line">
             Call us today <a href="tel:+18473217610">(847) 321-7610</a>
@@ -396,12 +399,13 @@ home = f"""{head(
           </div>
           <div class="service-grid">
             <a class="service-link" href="/bls-certification/">
-              <h3>AHA BLS Provider course</h3>
+              <h3>AHA BLS healthcare provider certification</h3>
               <p>
-                Hands-on Basic Life Support for healthcare providers, with an AHA
-                BLS Provider course completion eCard after successful completion.
+                Hands-on American Heart Association BLS CPR for healthcare providers,
+                with an official AHA BLS Provider completion eCard after successful
+                completion.
               </p>
-              <span class="more">Course details →</span>
+              <span class="more">BLS course details →</span>
             </a>
             <a class="service-link" href="/onsite-group-training/">
               <h3>Onsite group training</h3>
@@ -432,10 +436,12 @@ home = f"""{head(
             <li><strong>We come to you.</strong> No weekend travel to a classroom across town.</li>
             <li><strong>Flexible hours.</strong> Before clinic, after hours, or split groups—work around production.</li>
             <li><strong>Real skills practice.</strong> Adult, child, and infant CPR with feedback manikins—not online-only shortcuts.</li>
-            <li><strong>eCards you can verify.</strong> AHA BLS Provider course completion eCards, checkable at heart.org.</li>
+            <li><strong>eCards you can verify.</strong> Official <a href="/bls-certification/#bls-faq">AHA BLS Provider completion eCards</a>, checkable at heart.org.</li>
           </ul>
           <p style="margin-top:1.25rem">
-            Learn more about <a href="/about/">Illinois CPR Certification &amp; Jason Pierce</a>,
+            Read the full
+            <a href="/bls-certification/">AHA BLS CPR course for Chicago &amp; Illinois healthcare providers</a>,
+            learn more about <a href="/about/">Illinois CPR Certification &amp; Jason Pierce</a>,
             or browse the <a href="/faq/">CPR certification FAQ</a>.
           </p>
         </div>
@@ -453,13 +459,16 @@ home = f"""{head(
               <p>
                 No. AHA courses that teach CPR skills require a hands-on skills session.
                 Online-only BLS does not produce an AHA BLS Provider course completion card.
+                See <a href="/bls-certification/">AHA BLS healthcare provider certification</a>
+                for how instructor-led skills work.
               </p>
             </details>
             <details>
               <summary>How long is BLS certification valid?</summary>
               <p>
                 An AHA BLS Provider eCard is valid for two years, through the end of the
-                month it was issued.
+                month it was issued. Details on claiming and verifying the
+                <a href="/bls-certification/">AHA BLS completion eCard</a> are on the BLS course page.
               </p>
             </details>
             <details>
@@ -509,7 +518,10 @@ def page_shell(title, desc, path, current, body, *, extra_jsonld=None, noindex=F
     else:
         crumb_html = ""
     if extra_jsonld:
-        ld_blocks.append(extra_jsonld)
+        if isinstance(extra_jsonld, (list, tuple)):
+            ld_blocks.extend(extra_jsonld)
+        else:
+            ld_blocks.append(extra_jsonld)
     # Combine into graph or multiple script tags - multiple script tags is cleaner
     extra_scripts = ""
     for block in ld_blocks[1:]:
@@ -534,11 +546,19 @@ def page_shell(title, desc, path, current, body, *, extra_jsonld=None, noindex=F
 
 
 # ========== BLS ==========
+import json as _json_bls
+
+BLS_TITLE = "AHA BLS Certification for Healthcare Providers in Chicago & IL"
+BLS_DESC = (
+    "American Heart Association BLS CPR for Chicago & Illinois healthcare providers. "
+    "Hands-on onsite training, feedback manikins, official AHA eCard—request a quote."
+)
+
 bls_course_ld = """{
   "@context": "https://schema.org",
   "@type": "Course",
   "name": "American Heart Association BLS Provider",
-  "description": "Instructor-led AHA Basic Life Support Provider course for healthcare providers, including hands-on CPR skills with feedback manikins and AHA BLS Provider course completion eCard upon successful completion.",
+  "description": "Instructor-led AHA Basic Life Support Provider course for healthcare providers across Chicago and Illinois, including hands-on CPR skills with feedback manikins and AHA BLS Provider course completion eCard upon successful completion.",
   "provider": {
     "@type": "Organization",
     "name": "Illinois CPR Certification",
@@ -551,15 +571,89 @@ bls_course_ld = """{
   }
 }"""
 
-bls_body = r'''
+bls_faq_qas = [
+    (
+        "What is AHA BLS healthcare provider certification?",
+        "AHA BLS healthcare provider certification is the American Heart Association Basic Life Support Provider course for clinicians and healthcare students who may need to respond to cardiac arrest. It covers high-quality adult, child, and infant CPR, AED use, bag-mask ventilation, choking relief, and multi-rescuer team dynamics, and—after successful completion—leads to an official AHA BLS Provider course completion eCard.",
+    ),
+    (
+        "How does American Heart Association BLS CPR differ from lay-rescuer or Heartsaver CPR?",
+        "American Heart Association BLS CPR is designed for healthcare providers and uses a clinical BLS Provider curriculum with team-based skills such as bag-mask ventilation and multi-rescuer resuscitation. Lay-rescuer courses such as Heartsaver CPR AED focus on community/first-aid style response for the general public. If your employer, school, or licensing board asks for BLS healthcare provider certification, they typically mean the AHA BLS Provider course—not a Heartsaver or other lay-rescuer card.",
+    ),
+    (
+        "How does the AHA BLS Healthcare Provider completion card (eCard) work, and how do employers verify it?",
+        "After you successfully complete the skills and written requirements, an official AHA BLS Provider course completion eCard is issued electronically through the AHA Training Center your instructor is aligned with. Training Centers must issue cards within 20 business days of successful completion; electronic eCards often arrive much sooner, though same-day delivery is not guaranteed. You claim the eCard by email, and employers or credentialing teams can verify it at https://www.heart.org/cpr/mycards. The eCard is valid for two years, through the end of the issue month.",
+    ),
+    (
+        "Does online-only BLS count for AHA BLS healthcare provider certification?",
+        "No. Online-only BLS does not meet American Heart Association hands-on skills requirements and does not produce an AHA BLS Provider course completion card. AHA courses that teach CPR skills require an in-person skills session with an AHA Instructor and feedback manikins for adult CPR. If you need a card employers recognize, plan on instructor-led AHA BLS CPR training.",
+    ),
+    (
+        "How long does AHA BLS certification last, and how do renewals work?",
+        "An AHA BLS Provider eCard is valid for two years, through the end of the month it was issued. Plan to renew before that expiration month. Renewal sessions follow the AHA BLS Provider renewal pathway (about 4 hours at the AHA’s estimated 1:6:2 instructor:student:manikin ratio) and still require hands-on skills practice—not an online-only shortcut.",
+    ),
+    (
+        "How does Chicago and Illinois onsite scheduling and quote pricing work?",
+        "Illinois CPR Certification schedules mobile/onsite AHA BLS classes for groups and individuals across downtown Chicago, Chicagoland suburbs, and Illinois workplaces. Pricing is quoted in writing based on group headcount, initial vs. renewal format, onsite location, and AHA materials/eCard issuance included in the quote—we do not publish fixed dollar rates. Request a quote or call (847) 321-7610.",
+    ),
+    (
+        "Who needs BLS healthcare provider certification in Illinois?",
+        "Many Illinois healthcare employers and clinical programs require AHA BLS healthcare provider certification for roles such as RNs, LPNs, and APRNs; dentists, dental hygienists, and dental assistants; physicians, PAs, and NPs; medical assistants; physical and occupational therapists; urgent care and outpatient clinic staff; EMS/prehospital responders; and nursing, medical, and dental students preparing for clinical rotations. Always confirm the exact card your employer, school, or board requires.",
+    ),
+    (
+        "Where do you teach AHA BLS CPR classes in Chicago and Illinois?",
+        "We teach mobile/onsite American Heart Association BLS CPR at your workplace across downtown Chicago (including coordination from our 605 N Michigan Ave, Suite 454 Chicago base), Chicagoland suburbs, and Illinois workplaces when travel works for your date and group. We do not operate a public drop-in classroom at the mailing address—training comes to you.",
+    ),
+]
+
+bls_faq_items_html = []
+bls_faq_ld_entities = []
+for q, a in bls_faq_qas:
+    a_html = a
+    replacements = [
+        (
+            "https://www.heart.org/cpr/mycards",
+            '<a href="https://www.heart.org/cpr/mycards" rel="noopener noreferrer">https://www.heart.org/cpr/mycards</a>',
+        ),
+        ("(847) 321-7610", '<a href="tel:+18473217610">(847) 321-7610</a>'),
+    ]
+    for old, new in replacements:
+        a_html = a_html.replace(old, new)
+    if "Request a quote or call" in a_html:
+        a_html = a_html.replace(
+            "Request a quote or call",
+            '<a href="/contact/#quote">Request a quote</a> or call',
+            1,
+        )
+    bls_faq_items_html.append(
+        f"""            <details>
+              <summary>{q}</summary>
+              <p>{a_html}</p>
+            </details>"""
+    )
+    bls_faq_ld_entities.append(
+        {
+            "@type": "Question",
+            "name": q,
+            "acceptedAnswer": {"@type": "Answer", "text": a},
+        }
+    )
+
+bls_faq_ld = _json_bls.dumps(
+    {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": bls_faq_ld_entities},
+    ensure_ascii=False,
+    indent=2,
+)
+
+bls_body = f'''
       <section class="page-hero">
         <div class="container narrow">
-          <p class="meta-line">AHA BLS Provider</p>
+          <p class="meta-line">AHA BLS Provider · Chicago &amp; Illinois</p>
           <h1>AHA BLS Certification for Healthcare Providers</h1>
           <p class="lede">
-            Instructor-led American Heart Association BLS Provider training for dental offices,
-            clinics, and healthcare teams—delivered as mobile CPR training at your workplace
-            across Chicagoland and Illinois.
+            Instructor-led American Heart Association BLS CPR certification for healthcare
+            providers—delivered as mobile, onsite training across downtown Chicago,
+            Chicagoland suburbs, and Illinois workplaces.
           </p>
           <div class="btn-row">
             <a class="btn" href="/contact/#quote">Request a quote</a>
@@ -570,49 +664,28 @@ bls_body = r'''
 
       <section class="section">
         <div class="container prose">
-          <h2>Who the AHA BLS Provider course is for</h2>
+          <h2>Illinois &amp; Chicago-area AHA BLS class details</h2>
           <p>
-            The American Heart Association BLS Provider course is designed for healthcare
-            professionals who need BLS certification for work: dentists and dental hygienists,
-            nurses, physicians, medical assistants, physical therapists, urgent care staff,
-            hospital and network teams, and other clinicians who may need to respond to
-            cardiac arrest in or out of hospital.
+            Illinois CPR Certification brings mobile/onsite American Heart Association BLS CPR
+            classes to your team. We coordinate from our Chicago base at
+            <strong>605 N Michigan Ave, Suite 454, Chicago, IL 60611</strong>, and travel to
+            workplaces across downtown Chicago, Chicagoland suburbs, and Illinois when your
+            date and group size make travel workable. We do not run a public drop-in classroom
+            at the mailing address—training comes to you.
           </p>
           <p>
-            If your employer or licensing board requires an AHA BLS Provider course completion
-            card, this is the course built for that requirement. Always confirm with your
-            employer or board which card they accept—AHA cards are accepted in all U.S. states,
-            but each workplace sets its own rules.
-          </p>
-
-          <h2>What BLS covers</h2>
-          <p>
-            BLS focuses on high-quality CPR and team dynamics for single-rescuer and team
-            Basic Life Support in in-hospital and out-of-hospital settings. Course skills include:
-          </p>
-          <ul>
-            <li>Adult, child, and infant CPR</li>
-            <li>AED use</li>
-            <li>Bag-mask ventilation</li>
-            <li>Relief of choking</li>
-            <li>Team dynamics for multi-rescuer resuscitation</li>
-          </ul>
-          <p>
-            Illinois CPR Certification teaches the current AHA BLS Provider curriculum with
-            hands-on practice—not a lecture-only or online-only shortcut.
-          </p>
-
-          <h2>Hands-on skills with feedback manikins</h2>
-          <p>
-            Since January 31, 2019, the AHA has required instrumented directive feedback
-            devices or manikins that give real-time rate and depth feedback in all courses
-            that teach adult CPR. Your team practices compressions with that live feedback
-            so skills match current AHA guidelines and course requirements.
+            Sessions follow the current AHA BLS Provider curriculum for initial and renewal
+            students. The AHA estimates about <strong>4.5 hours</strong> for an initial course
+            and about <strong>4 hours</strong> for a renewal course (timing estimates at a
+            1:6:2 instructor:student:manikin ratio; your headcount and remediation needs can
+            change the clock time). Classes include hands-on adult, child, and infant CPR with
+            AHA-required feedback manikins for adult CPR skills, plus AED use, bag-mask
+            ventilation, choking relief, and multi-rescuer team dynamics.
           </p>
           <p>
-            Online-only BLS does not meet AHA hands-on requirements and does not produce an
-            AHA BLS Provider course completion card. If you need a card employers recognize,
-            plan on a skills session with an AHA Instructor.
+            Most teams book a full instructor-led BLS Provider course on site. Some Training
+            Centers also support HeartCode BLS (online cognitive portion) plus an in-person
+            skills session—ask us about blended learning options if that fits your group.
           </p>
 
           <dl class="course-facts">
@@ -642,36 +715,100 @@ bls_body = r'''
             </div>
           </dl>
 
-          <h2>Classroom and blended options</h2>
+          <h2>Who needs BLS healthcare provider certification</h2>
           <p>
-            Most groups book a full instructor-led BLS Provider course on site. Some Training
-            Centers also support HeartCode BLS (online cognitive portion) plus an in-person
-            skills session.
+            The American Heart Association BLS Provider course is built for healthcare workers
+            and students who need BLS healthcare provider certification for employment,
+            credentialing, clinical rotations, or licensing expectations. Always confirm with
+            your employer, school, or board which card they accept—AHA cards are accepted in
+            all U.S. states, but each workplace sets its own rules.
           </p>
+          <p>Common Illinois and Chicago-area audiences include:</p>
+          <ul>
+            <li><strong>Nurses:</strong> RNs, LPNs, and APRNs renewing or starting BLS for hospital, clinic, or outpatient roles</li>
+            <li><strong>Dental teams:</strong> dentists, dental hygienists, and dental assistants</li>
+            <li><strong>Physicians and advanced practice:</strong> physicians, physician assistants (PAs), and nurse practitioners (NPs)</li>
+            <li><strong>Medical assistants</strong> in primary care, specialty, and outpatient settings</li>
+            <li><strong>Therapy teams:</strong> physical therapists and occupational therapists</li>
+            <li><strong>Urgent care and outpatient clinic staff</strong> who may respond to emergencies on site</li>
+            <li><strong>EMS and prehospital responders</strong> who need current AHA BLS Provider credentials</li>
+            <li><strong>Students:</strong> nursing, medical, and dental students preparing for clinical rotations</li>
+          </ul>
+
+          <h2>What AHA BLS CPR covers</h2>
           <p>
-            Ask us about blended learning options if your team needs an in-person skills session.
+            BLS focuses on high-quality CPR and team dynamics for single-rescuer and team
+            Basic Life Support in in-hospital and out-of-hospital settings. Course skills include:
+          </p>
+          <ul>
+            <li>Adult, child, and infant CPR</li>
+            <li>AED use</li>
+            <li>Bag-mask ventilation</li>
+            <li>Relief of choking</li>
+            <li>Team dynamics for multi-rescuer resuscitation</li>
+          </ul>
+          <p>
+            Illinois CPR Certification teaches the current AHA BLS Provider curriculum with
+            hands-on practice—not a lecture-only or online-only shortcut. Since January 31, 2019,
+            the AHA has required instrumented directive feedback devices or manikins that give
+            real-time rate and depth feedback in all courses that teach adult CPR. Your team
+            practices compressions with that live feedback so skills match current AHA guidelines
+            and course requirements.
           </p>
 
-          <h2>eCard delivery and verification</h2>
+          <h2>Pricing for Illinois &amp; Chicago BLS classes</h2>
           <p>
-            After you successfully complete the skills and written requirements, course
-            completion cards are issued through the AHA Training Center your instructor is
-            aligned with. Training Centers must issue cards within 20 business days of
-            successful completion; in practice, eCards often arrive sooner.
+            Jason has not published fixed dollar rates for AHA BLS. Illinois and Chicago BLS
+            pricing is quoted in writing for your group so the number matches your situation—not
+            a one-size public price list.
+          </p>
+          <p>Your written quote typically reflects:</p>
+          <ul>
+            <li>Group headcount (and how we plan instructor-to-student and manikin ratios within AHA standards)</li>
+            <li>Initial vs. renewal course format</li>
+            <li>Onsite location / travel for your Chicago, suburban, or Illinois workplace</li>
+            <li>AHA course materials and eCard issuance included in the quote</li>
+          </ul>
+          <p>
+            Class sizes are set to keep instructor-to-student and manikin ratios within AHA
+            standards; tell us your headcount and we will plan the session. To get pricing,
+            <a href="/contact/#quote">request a quote</a> or call
+            <a href="tel:+18473217610">(847) 321-7610</a>—we will follow up with options for
+            your team.
+          </p>
+
+          <h2>AHA BLS Healthcare Provider completion card (eCard)</h2>
+          <p>
+            The official <strong>AHA BLS Provider course completion eCard</strong> is the
+            electronic credential employers and credentialing teams typically mean when they ask
+            for an AHA BLS Healthcare Provider completion card. It documents that you successfully
+            completed the American Heart Association BLS Provider course requirements.
           </p>
           <p>
-            Course completion cards are issued through the AHA Training Center our instructor is aligned with.
+            After you successfully complete the skills and written requirements, the eCard is
+            issued electronically through the AHA Training Center your instructor is aligned with.
+            The American Heart Association requires Training Centers to issue course completion
+            cards within <strong>20 business days</strong> of successful completion. In practice,
+            electronic eCards often arrive much sooner—but we do not promise guaranteed same-day
+            delivery, because timing depends on Training Center processing after your class.
           </p>
           <p>
-            You can verify AHA eCards at
-            <a href="https://www.heart.org/cpr/mycards" rel="noopener noreferrer">heart.org/cpr/mycards</a>.
+            You claim the eCard by email using the claim instructions sent for your course
+            completion record. Keep the email address you provide at class accurate so you can
+            access the card when it is ready. Employers and credentialing teams verify AHA eCards
+            at
+            <a href="https://www.heart.org/cpr/mycards" rel="noopener noreferrer">https://www.heart.org/cpr/mycards</a>.
+            An AHA BLS Provider eCard is valid for <strong>two years</strong>, through the end of
+            the issue month—plan renewals before that expiration month so your team stays covered.
           </p>
 
           <h2>Renewal every two years</h2>
           <p>
-            Plan to renew BLS certification before your eCard expires. We schedule renewals
-            for full teams so dental office BLS and clinic staff stay current together—often
-            before or after clinic hours so you protect production time.
+            Plan to renew BLS certification before your eCard expires. We schedule renewals for
+            full teams so dental office BLS and clinic staff stay current together—often before
+            or after clinic hours so you protect production time. Renewals still require hands-on
+            skills practice with feedback manikins; online-only renewals do not produce an AHA
+            BLS Provider course completion card.
           </p>
 
           <h2>What to bring</h2>
@@ -682,40 +819,50 @@ bls_body = r'''
             <li>Your previous AHA BLS card if you are renewing (helpful, not always required)</li>
           </ul>
 
-          <h2>Group size and pricing</h2>
-          <p>
-            Class sizes are set to keep instructor-to-student and manikin ratios within AHA standards; tell us your headcount and we will plan the session.
-          </p>
-          <p>
-            Pricing depends on group size, location, and whether you need initial or renewal
-            courses. We do not publish rates here—<a href="/contact/#quote">request a quote</a>
-            for onsite BLS training and we will follow up with options for your team.
-          </p>
-
           <h2>Why teams book Illinois CPR Certification</h2>
           <ul class="why-list">
-            <li><strong>Mobile first.</strong> AHA BLS at your office—no weekend classroom travel.</li>
-            <li><strong>Healthcare-focused.</strong> Built around dental, clinic, PT, urgent care, and hospital schedules.</li>
+            <li><strong>Mobile first.</strong> AHA BLS at your office across Chicago and Illinois—no weekend classroom travel.</li>
+            <li><strong>Healthcare-focused.</strong> Built around dental, clinic, therapy, urgent care, hospital, and student schedules.</li>
             <li><strong>Current AHA requirements.</strong> Feedback manikins and instructor-led skills, not online-only claims.</li>
             <li><strong>Clear next steps.</strong> Quote, schedule, train, then eCards through the aligned Training Center.</li>
           </ul>
           <p>
             Ready to schedule? <a href="/contact/#quote">Request a quote for AHA BLS</a> or
             call <a href="tel:+18473217610">(847) 321-7610</a>. See also
-            <a href="/onsite-group-training/">how onsite group training works</a> and
-            <a href="/faq/">frequently asked questions</a>.
+            <a href="/onsite-group-training/">how onsite group training works</a> and the
+            <a href="/faq/">CPR certification FAQ</a>.
+          </p>
+        </div>
+      </section>
+
+      <section class="section section-muted" id="bls-faq">
+        <div class="container">
+          <div class="section-head">
+            <h2>AHA BLS healthcare provider FAQ</h2>
+            <p class="lede">
+              Direct answers about American Heart Association BLS CPR, the healthcare provider
+              completion eCard, and Chicago/Illinois onsite scheduling.
+            </p>
+          </div>
+          <div class="faq-list">
+{chr(10).join(bls_faq_items_html)}
+          </div>
+          <p style="margin-top:1.75rem">
+            Still deciding on a date?
+            <a href="/contact/#quote">Request a quote for AHA BLS healthcare provider certification</a>
+            or call <a href="tel:+18473217610">(847) 321-7610</a>.
           </p>
         </div>
       </section>
 '''
 
 page_shell(
-    "AHA BLS Certification | Illinois CPR",
-    "American Heart Association BLS Provider course for healthcare teams. Onsite BLS certification with feedback manikins across Chicagoland.",
+    BLS_TITLE,
+    BLS_DESC,
     "/bls-certification/",
     "bls",
     bls_body,
-    extra_jsonld=bls_course_ld,
+    extra_jsonld=[bls_course_ld, bls_faq_ld],
     crumb_items=[("/", "Home"), ("/bls-certification/", "BLS Certification")],
 )
 
@@ -782,17 +929,15 @@ onsite_body = r'''
             size and rotations.
           </p>
 
-          <h2>Minimum group size and scheduling</h2>
+          <h2>Group size and scheduling</h2>
           <p>
-            Class sizes are set to keep instructor-to-student and manikin ratios within AHA standards; tell us your headcount and we will plan the session.
+            Class sizes are set to keep instructor-to-student and manikin ratios within AHA
+            standards; tell us your headcount and we will plan the session.
           </p>
           <p>
-            We work around your clinic schedule.
-          </p>
-          <p>
-            Most healthcare teams prefer early morning, evening, or split sessions so
-            production continues. Mention your ideal windows when you
-            <a href="/contact/#quote">request a quote</a>.
+            We work around your clinic schedule. Mention your preferred windows when you
+            <a href="/contact/#quote">request a quote</a>, and we will help you find a time
+            that protects production.
           </p>
         </div>
       </section>
@@ -837,6 +982,50 @@ onsite_body = r'''
 
       <section class="section">
         <div class="container prose">
+          <h2>Equipment we bring for mobile CPR training</h2>
+          <p>
+            Onsite group training only works if the instructor arrives ready to teach. Illinois
+            CPR Certification brings instrumented feedback manikins for adult CPR practice, child
+            and infant manikins as required by the BLS Provider course, AED trainers, bag-mask
+            equipment for skills stations, and the AHA course materials your team needs for the
+            cognitive and testing portions. You focus on the room and the roster; we focus on
+            the training kit.
+          </p>
+          <p>
+            Because feedback devices are required in AHA courses that teach adult CPR, we do not
+            substitute non-feedback manikins for the adult compression station. That keeps your
+            class aligned with current AHA course requirements and gives your staff real-time
+            rate and depth guidance while they practice.
+          </p>
+
+          <h2>Protecting production time</h2>
+          <p>
+            Mobile CPR training exists so clinics avoid weekend travel and all-day shutdowns.
+            Many dental and medical offices book two shorter cohorts instead of one large group,
+            or they schedule before the first patient and after the last. Tell us about hygiene
+            blocks, provider days off, and credentialing deadlines when you request a quote—
+            those details shape whether one long session or split sessions are the better fit.
+          </p>
+          <p>
+            Hospital and network clients often coordinate multiple departments on the same day.
+            We can discuss sequencing (for example, clinical staff in the morning and a second
+            cohort later) as long as room access and instructor ratios remain workable.
+          </p>
+
+          <h2>After the class: eCards and renewals</h2>
+          <p>
+            When participants successfully complete skills and written requirements, course
+            completion cards are issued through the aligned AHA Training Center. Training Centers
+            must issue cards within 20 business days of successful completion; eCards often arrive
+            sooner. Staff and employers can verify cards at
+            <a href="https://www.heart.org/cpr/mycards" rel="noopener noreferrer">heart.org/cpr/mycards</a>.
+          </p>
+          <p>
+            Most teams put a renewal reminder on the calendar about 22–23 months out so BLS
+            certification does not lapse. If you manage multiple locations, we can help you plan
+            a repeating onsite cadence rather than last-minute classroom scrambles.
+          </p>
+
           <h2>Practice types we quote every week</h2>
           <p>
             Use the quote form to select dental office, medical clinic, physical therapy,
@@ -895,7 +1084,9 @@ def page_shell(title, desc, path, current, body, *, extra_jsonld=None, noindex=F
     else:
         crumb_html = ""
     if extra_jsonld:
-        extra_scripts += f'    <script type="application/ld+json">\n{extra_jsonld}\n    </script>\n'
+        blocks = extra_jsonld if isinstance(extra_jsonld, (list, tuple)) else [extra_jsonld]
+        for block in blocks:
+            extra_scripts += f'    <script type="application/ld+json">\n{block}\n    </script>\n'
     html = f"""{head(title, desc, SITE + path, noindex=noindex, extra=extra_scripts)}
   <body>
 {header(current)}
@@ -915,12 +1106,12 @@ def page_shell(title, desc, path, current, body, *, extra_jsonld=None, noindex=F
 
 # Re-generate BLS and onsite with fixed page_shell
 page_shell(
-    "AHA BLS Certification | Illinois CPR",
-    "American Heart Association BLS Provider course for healthcare teams. Onsite BLS certification with feedback manikins across Chicagoland.",
+    BLS_TITLE,
+    BLS_DESC,
     "/bls-certification/",
     "bls",
     bls_body,
-    extra_jsonld=bls_course_ld,
+    extra_jsonld=[bls_course_ld, bls_faq_ld],
     crumb_items=[("/", "Home"), ("/bls-certification/", "BLS Certification")],
 )
 page_shell(
@@ -980,8 +1171,12 @@ areas_body = r'''
             <li>eCards issued through the aligned AHA Training Center after successful completion</li>
           </ul>
           <p>
-            Learn more about <a href="/onsite-group-training/">onsite group training</a> or the
-            <a href="/bls-certification/">AHA BLS Provider course</a>.
+            Learn more about <a href="/onsite-group-training/">onsite group training</a>,
+            compare
+            <a href="/bls-certification/">AHA BLS healthcare provider certification</a>
+            details—including American Heart Association BLS CPR skills and the
+            <a href="/bls-certification/#bls-faq">AHA BLS Provider completion eCard</a>—or
+            <a href="/contact/#quote">request a quote</a> with your zip code.
           </p>
         </div>
       </section>
@@ -1047,13 +1242,10 @@ about_body = r'''
 
           <h2>Jason Pierce, Owner &amp; Lead Instructor</h2>
           <p>
-            Jason Pierce is the Owner & Lead Instructor at Illinois CPR Certification. He has taught CPR and BLS classes in the Chicago area for years, working
+            Jason Pierce is the Owner &amp; Lead Instructor at Illinois CPR Certification. He has taught CPR and BLS classes in the Chicago area for years, working
             with healthcare and professional teams who need reliable, instructor-led training.
             He founded Illinois CPR Certification LLC to make onsite AHA BLS easier to schedule
             for practices that cannot spare a full day of travel.
-          </p>
-          <p>
-            REMOVE_PARAGRAPH
           </p>
           <p>
             Course completion cards are issued through the AHA Training Center our instructor is aligned with.
@@ -1139,7 +1331,7 @@ faq_qas = [
     ),
     (
         "What is your cancellation policy?",
-        "See the Cancellation & Refund Policy for notice periods, rescheduling, and no-show terms. Several values are still marked for Jason to confirm.",
+        "See the Cancellation & Refund Policy for notice periods, rescheduling, and no-show terms. Specific terms are confirmed in writing with your class quote.",
     ),
     (
         "Can you provide accessibility accommodations?",
@@ -1197,12 +1389,22 @@ faq_body = f'''
       </section>
       <section class="section">
         <div class="container">
+          <p class="lede" style="max-width:42rem;margin-bottom:1.5rem">
+            Looking for the full course page? See
+            <a href="/bls-certification/">AHA BLS healthcare provider certification</a>
+            for Chicago and Illinois class details,
+            <a href="/bls-certification/">American Heart Association BLS CPR</a> skills coverage,
+            and how the
+            <a href="/bls-certification/#bls-faq">AHA BLS Provider completion eCard</a> is issued
+            and verified.
+          </p>
           <div class="faq-list">
 {chr(10).join(faq_items_html)}
           </div>
           <p style="margin-top:1.75rem">
-            Still need details? <a href="/contact/#quote">Request a quote</a> or call
-            <a href="tel:+18473217610">(847) 321-7610</a>.
+            Still need details? <a href="/contact/#quote">Request a quote</a>, review
+            <a href="/bls-certification/">AHA BLS CPR certification for healthcare providers</a>,
+            or call <a href="tel:+18473217610">(847) 321-7610</a>.
           </p>
         </div>
       </section>
@@ -1843,7 +2045,7 @@ pages = [
 sitemap_urls = "\n".join(
     f"""  <url>
     <loc>{SITE}{p if p != "/" else "/"}</loc>
-    <lastmod>{TODAY}</lastmod>
+    <lastmod>{BLOG_LASTMOD.get(p, TODAY)}</lastmod>
   </url>"""
     for p in pages
 )
